@@ -65,7 +65,13 @@ class TripAnalyzeView(APIView):
                     departure_datetime=trip['departure_datetime'],
                 )
                 weather_by_id = {item['checkpoint_id']: item for item in weather_results}
-            except WeatherServiceError:
+            except WeatherServiceError as exc:
+                import logging
+
+                logging.getLogger(__name__).exception(
+                    "Weather provider failed: %s",
+                    exc,
+                )
                 weather_error = True
 
         analyzed_routes = []
