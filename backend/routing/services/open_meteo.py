@@ -209,7 +209,23 @@ def _request_locations(checkpoints):
     except requests.RequestException as exc:
         raise WeatherServiceError('Weather provider could not be reached.') from exc
     if not response.ok:
-        raise WeatherServiceError(f'Weather provider returned HTTP {response.status_code}.')
+        retry_after = response.headers.get('Retry-After', 'not provided')
+
+        try:
+            error_data = response.json()
+            provider_reason = (
+                error_data.get('reason', 'not provided')
+                if isinstance(error_data, dict)
+                else 'not provided'
+            )
+        except ValueError:
+            provider_reason = 'not provided'
+
+        raise WeatherServiceError(
+            f'Weather provider returned HTTP {response.status_code}; '
+            f'Retry-After: {retry_after}; '
+            f'Reason: {provider_reason}'
+        )
     try:
         data = response.json()
     except ValueError as exc:
